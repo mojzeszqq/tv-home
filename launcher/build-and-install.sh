@@ -4,16 +4,10 @@
 #   launcher/build-and-install.sh --build    build only
 set -euo pipefail
 cd "$(dirname "$0")"
-if [ "$(uname)" = Darwin ]; then
-  export JAVA_HOME="${JAVA_HOME:-/opt/homebrew/opt/openjdk@17}"
-  SDK="${ANDROID_HOME:-/opt/homebrew/share/android-commandlinetools}"
-else
-  SDK="${ANDROID_HOME:-$HOME/Android/Sdk}"   # where setup.sh puts it on Linux
-fi
-[ -n "${JAVA_HOME:-}" ] && export PATH="$JAVA_HOME/bin:$PATH"
-# 35.0.0's d8 reads JDK 21+ class files; 34.0.0's crashes on them (NullPointerException on MethodParameters).
-BT="$SDK/build-tools/35.0.0"
-[ -d "$BT" ] || BT="$SDK/build-tools/34.0.0"
+export JAVA_HOME="${JAVA_HOME:-/opt/homebrew/opt/openjdk@17}"
+export PATH="$JAVA_HOME/bin:$PATH"
+SDK="${ANDROID_HOME:-/opt/homebrew/share/android-commandlinetools}"
+BT="$SDK/build-tools/34.0.0"
 JAR="$SDK/platforms/android-34/android.jar"
 # Google TV stock launcher; older Android TV sets use com.google.android.tvlauncher.
 STOCK_LAUNCHER="${STOCK_LAUNCHER:-com.google.android.apps.tv.launcherx}"
@@ -23,7 +17,7 @@ rm -rf "$B" && mkdir -p "$B/gen" "$B/classes" "$B/dex"
 "$BT/aapt2" compile --dir res -o "$B/res.zip"
 "$BT/aapt2" link -o "$B/base.apk" -I "$JAR" --manifest AndroidManifest.xml --java "$B/gen" \
   -A assets --min-sdk-version 30 --target-sdk-version 30 "$B/res.zip"
-javac -encoding UTF-8 -nowarn -Xlint:-options --release 11 -classpath "$JAR" -d "$B/classes" \
+javac -nowarn -Xlint:-options --release 11 -classpath "$JAR" -d "$B/classes" \
   $(find src "$B/gen" -name '*.java')
 "$BT/d8" --min-api 30 --lib "$JAR" --output "$B/dex" $(find "$B/classes" -name '*.class')
 cp "$B/base.apk" "$B/unsigned.apk"
